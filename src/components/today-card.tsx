@@ -1,31 +1,40 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { MyDay } from '@/api/types';
 import { Button } from '@/components/button';
+import { SyncNote } from '@/components/sync-note';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
-import { formatLongDay } from '@/lib/dates';
+import { formatLongDay, isSunday } from '@/lib/dates';
+import type { DayView } from '@/offline/week-view';
 
 interface Props {
   today: string;
-  /** Today's entry in the week, or undefined on Sunday. */
-  day: MyDay | undefined;
+  /** Today's entry in the week, or undefined on Sunday (or if the saved week is out of date). */
+  day: DayView | undefined;
   onToggle: (read: boolean) => void;
-  error?: string | null;
 }
 
 /** Today's reading with the big "I've read it" checkbox. */
-export function TodayCard({ today, day, onToggle, error }: Props) {
+export function TodayCard({ today, day, onToggle }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.eyebrow}>{formatLongDay(today)}</Text>
-      <Content day={day} onToggle={onToggle} />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Content today={today} day={day} onToggle={onToggle} />
     </View>
   );
 }
 
-function Content({ day, onToggle }: Pick<Props, 'day' | 'onToggle'>) {
+function Content({ today, day, onToggle }: Props) {
+  // Offline into a new week: the saved week doesn't have today in it
+  if (!day && !isSunday(today)) {
+    return (
+      <>
+        <Text style={styles.title}>Readings not loaded</Text>
+        <Text style={styles.body}>Connect to the internet to load this week&apos;s readings.</Text>
+      </>
+    );
+  }
+
   if (!day) {
     return (
       <>
@@ -69,7 +78,7 @@ function Content({ day, onToggle }: Pick<Props, 'day' | 'onToggle'>) {
           {read ? 'Read today. Well done!' : "I've read today's passage"}
         </Text>
       </Pressable>
-      {read ? <Text style={styles.hint}>Tap again to undo.</Text> : null}
+      <SyncNote unsent={day.unsent} hint={read ? 'Tap again to undo.' : undefined} />
     </>
   );
 }
@@ -103,6 +112,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   checkLabel: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.primary },
   checkLabelDone: { color: colors.primaryText },
-  hint: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-  error: { fontSize: 14, color: colors.error },
 });

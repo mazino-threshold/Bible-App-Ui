@@ -15,6 +15,35 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+// Nigeria is always UTC+1 (no daylight saving), so adding an hour to UTC gives the Nigeria date.
+// The same answer as Intl with timeZone 'Africa/Lagos', without relying on the phone's Intl data.
+const NIGERIA_OFFSET_MS = 60 * 60 * 1000;
+
+/** The Nigeria date ('YYYY-MM-DD') at a moment (default: now). The phone's own time zone doesn't matter. */
+export function nigeriaDate(time: number | Date = Date.now()): string {
+  const ms = typeof time === 'number' ? time : time.getTime();
+  return new Date(ms + NIGERIA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** Whole days from one 'YYYY-MM-DD' to another (negative if to is earlier). */
+export function daysBetween(from: string, to: string) {
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+}
+
+export function isSunday(date: string) {
+  return toDate(date).getUTCDay() === 0;
+}
+
+/** The Monday on or before a date. */
+export function mondayOf(date: string) {
+  return addDays(date, -((toDate(date).getUTCDay() + 6) % 7));
+}
+
+/** 'Monday' */
+export function formatWeekday(date: string) {
+  return format(date, { weekday: 'long' });
+}
+
 /** 'Monday 2 November' */
 export function formatLongDay(date: string) {
   return format(date, { weekday: 'long', day: 'numeric', month: 'long' });

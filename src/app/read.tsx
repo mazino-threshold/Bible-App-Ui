@@ -2,19 +2,21 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { errorMessage } from '@/api/client';
 import BibleText from '@/components/bible-text';
+import { OfflineBanner } from '@/components/offline-banner';
 import { QueryState } from '@/components/query-state';
+import { SyncNote } from '@/components/sync-note';
 import { colors, radius, spacing } from '@/constants/theme';
-import { useMyWeek, useToggleToday } from '@/hooks/use-my-week';
+import { useMyWeek } from '@/hooks/use-my-week';
 import { useTodayPassage } from '@/hooks/use-today-passage';
+import { isSunday } from '@/lib/dates';
+import { enqueueTick } from '@/offline/checkin-queue';
 
 /** Today's reading in full, with the "I've read it" checkbox at the bottom. */
 export default function ReadScreen() {
   const week = useMyWeek(null);
   const today = week.data?.days.find((d) => d.date === week.data?.today);
   const passage = useTodayPassage(week.data?.today, today?.passage);
-  const toggle = useToggleToday();
 
   const header = (
     <Stack.Screen
@@ -36,7 +38,15 @@ export default function ReadScreen() {
       <>
         {header}
         <QueryState
-          error={new Error(today ? "Today's reading hasn't been posted yet. Check back later" : "There's no reading on Sundays")}
+          error={
+            new Error(
+              today
+                ? "Today's reading hasn't been posted yet. Check back later"
+                : isSunday(week.data.today)
+                  ? "There's no reading on Sundays"
+                  : "Connect to the internet to load this week's readings",
+            )
+          }
           onRetry={() => week.refetch()}
         />
       </>
@@ -78,18 +88,19 @@ export default function ReadScreen() {
       )}
 
       <SafeAreaView edges={['bottom']} style={styles.footer}>
-        {toggle.error ? <Text style={styles.error}>{errorMessage(toggle.error)}</Text> : null}
+        <OfflineBanner />
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: read, disabled: !today.canToggle }}
           disabled={!today.canToggle}
-          onPress={() => toggle.mutate(!read)}
+          onPress={() => enqueueTick(today.date, !read)}
           style={({ pressed }) => [styles.check, read && styles.checkDone, pressed && styles.pressed]}>
           <Ionicons name={read ? 'checkbox' : 'square-outline'} size={26} color={read ? colors.primaryText : colors.primary} />
           <Text style={[styles.checkLabel, read && styles.checkLabelDone]}>
             {read ? 'Read today. Well done!' : "I've read today's passage"}
           </Text>
         </Pressable>
+        <SyncNote unsent={today.unsent} />
       </SafeAreaView>
     </View>
   );
@@ -136,6 +147,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   checkLabel: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.primary },
   checkLabelDone: { color: colors.primaryText },
-  error: { fontSize: 14, color: colors.error, textAlign: 'center' },
   back: { paddingHorizontal: spacing.sm },
 });
