@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useUser } from '@/auth/session';
 import { colors } from '@/constants/theme';
 import { usePushRegistration } from '@/notifications/use-push-registration';
+import { useOfflineSync } from '@/offline/use-offline-sync';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -18,6 +19,7 @@ function tabIcon(name: IconName, outline: IconName) {
 export default function AppLayout() {
   const user = useUser();
   usePushRegistration(user);
+  useOfflineSync(user.id);
 
   return (
     <Tabs

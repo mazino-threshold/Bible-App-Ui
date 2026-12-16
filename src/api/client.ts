@@ -34,13 +34,18 @@ export function setForbiddenHandler(handler: (() => void) | null) {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Give up after this long (as a connection error, status 0), so a dead connection can't hang forever. */
+  timeoutMs?: number;
 }
 
-export async function api<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+export async function api<T>(path: string, { method = 'GET', body, timeoutMs }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const sentToken = authToken;
   if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
+
+  const controller = timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
   let res: Response;
   try {
@@ -48,9 +53,15 @@ export async function api<T>(path: string, { method = 'GET', body }: RequestOpti
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller?.signal,
     });
   } catch {
+    if (controller?.signal.aborted) {
+      throw new ApiError(0, 'The server took too long to answer. Check your internet connection and try again');
+    }
     throw new ApiError(0, "Can't reach the server. Check your internet connection and try again");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   if (res.status === 204) return undefined as T;

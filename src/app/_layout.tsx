@@ -1,31 +1,37 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { useIsRestoring } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { persistOptions } from '@/api/persist';
 import { queryClient } from '@/api/query-client';
 import { SessionProvider, useSession } from '@/auth/session';
+import { ToastHost } from '@/components/toast-host';
 import { colors } from '@/constants/theme';
 
-// Keep the splash screen up until we know whether someone is signed in
+// Keep the splash screen up until we know whether someone is signed in (and their saved data is loaded)
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
+    // Saved query data is restored from the phone first, so screens open straight away (and offline)
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SessionProvider>
         <StatusBar style="dark" />
         <RootNavigator />
+        <ToastHost />
       </SessionProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 
 function RootNavigator() {
   const { isLoading, user } = useSession();
+  const isRestoring = useIsRestoring();
 
   useEffect(() => {
-    if (!isLoading) SplashScreen.hide();
-  }, [isLoading]);
+    if (!isLoading && !isRestoring) SplashScreen.hide();
+  }, [isLoading, isRestoring]);
 
   // Always render the navigator (the splash screen covers it while loading).
   // Returning null here leaves the router nothing to resolve the opening URL against.

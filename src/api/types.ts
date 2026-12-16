@@ -167,7 +167,7 @@ export interface PassageChapter {
   html: string;
 }
 
-/** Today's reading in full, from GET /passages/today. */
+/** A day's reading in full, from GET /passages/today or /passages/week. */
 export interface DayPassage {
   date: string;
   /** The reading as the admin entered it, e.g. 'Genesis 16-18' */
@@ -184,6 +184,15 @@ export interface DayPassage {
   /** In reading order. */
   chapters: PassageChapter[];
   fetchedAt: string;
+}
+
+/** A reading week's text, from GET /passages/week (Mon–Sat: this week; Sunday: the coming week). */
+export interface WeekPassages {
+  weekStart: string;
+  /** Scheduled days whose text loaded, in date order. */
+  passages: DayPassage[];
+  /** Scheduled days whose text couldn't be loaded right now; use GET /passages/today on the day. */
+  unavailable: { date: string; passage: string; error: string }[];
 }
 
 /**

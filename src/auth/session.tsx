@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { getMe, logout } from '@/api/auth';
 import { setAuthToken, setForbiddenHandler, setUnauthorizedHandler } from '@/api/client';
+import { setCacheOwner } from '@/api/persist';
 import { queryClient } from '@/api/query-client';
 import type { User } from '@/api/types';
 import { getSavedPushToken, savePushToken } from '@/notifications/push';
@@ -59,7 +60,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const clear = useCallback(async () => {
     setAuthToken(null);
     setUserState(null);
-    // Don't leave one person's readings cached for the next person to sign in on this device
+    // Don't leave one person's readings cached (in memory or saved on the phone) for the next person.
+    // Unsent ticks are kept: they're only ever sent for the same user, after signing in again
+    setCacheOwner(null);
     queryClient.clear();
     await Promise.all([setItem(TOKEN_KEY, null), setItem(USER_KEY, null)]);
   }, []);
@@ -74,6 +77,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     async (token: string, next: User) => {
       setNotice(null);
       setAuthToken(token);
+      setCacheOwner(next.id);
       await setItem(TOKEN_KEY, token);
       setUser(next);
     },
@@ -130,9 +134,13 @@ export function SessionProvider({ children }: PropsWithChildren) {
     (async () => {
       try {
         const [token, savedUser] = await Promise.all([getItem(TOKEN_KEY), getItem(USER_KEY)]);
-        if (!token || !savedUser) return;
+        if (!token || !savedUser) {
+          setCacheOwner(null);
+          return;
+        }
         setAuthToken(token);
         const saved = fromSaved(JSON.parse(savedUser));
+        setCacheOwner(saved.id);
         setUserState(saved);
         setLastUser(saved);
         // A 401 signs out via the unauthorized handler; any other failure (e.g. offline) keeps the saved user

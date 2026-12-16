@@ -7,12 +7,14 @@ import { useUser } from '@/auth/session';
 import { Button } from '@/components/button';
 import { CommunityCard } from '@/components/community-card';
 import { DayRow } from '@/components/day-row';
+import { OfflineBanner } from '@/components/offline-banner';
 import { TodayCard } from '@/components/today-card';
 import { WeekNav, weekLabel } from '@/components/week-nav';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 import { useCommunityLinks } from '@/hooks/use-community';
-import { useMyWeek, useToggleToday } from '@/hooks/use-my-week';
+import { useMyWeek } from '@/hooks/use-my-week';
 import { addDays } from '@/lib/dates';
+import { enqueueTick } from '@/offline/checkin-queue';
 
 export default function HomeScreen() {
   const user = useUser();
@@ -20,7 +22,6 @@ export default function HomeScreen() {
   const [weekStart, setWeekStart] = useState<string | null>(null);
   const current = useMyWeek(null);
   const viewed = useMyWeek(weekStart);
-  const toggle = useToggleToday();
   // Optional extra: if this fails or is still loading, the section is simply left out
   const community = useCommunityLinks();
 
@@ -36,6 +37,7 @@ export default function HomeScreen() {
   if (!thisWeek || !week) {
     return (
       <SafeAreaView style={[styles.safe, styles.center]}>
+        <OfflineBanner />
         {current.error || viewed.error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{errorMessage(current.error ?? viewed.error)}</Text>
@@ -66,6 +68,7 @@ export default function HomeScreen() {
             colors={[colors.primary]}
           />
         }>
+        <OfflineBanner />
         <Text style={styles.greeting}>Hi, {user.name.split(' ')[0]}</Text>
 
         <View style={styles.stats}>
@@ -80,8 +83,8 @@ export default function HomeScreen() {
         <TodayCard
           today={thisWeek.today}
           day={thisWeek.days.find((d) => d.date === thisWeek.today)}
-          onToggle={(read) => toggle.mutate(read)}
-          error={toggle.error ? errorMessage(toggle.error) : null}
+          // Saved on the phone first and sent when possible, so this works offline too
+          onToggle={(read) => enqueueTick(thisWeek.today, read)}
         />
 
         {community.data?.map((link) => <CommunityCard key={link.id} link={link} />)}
@@ -132,7 +135,7 @@ function Stat({ icon, value, label }: { icon: 'flame' | 'book'; value: string | 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  center: { justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
+  center: { justifyContent: 'center', alignItems: 'center', padding: spacing.lg, gap: spacing.md },
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
   greeting: { fontFamily: fonts.serif, fontSize: 28, fontWeight: '700', color: colors.primary, marginTop: spacing.sm },
   stats: { flexDirection: 'row', gap: spacing.md },
