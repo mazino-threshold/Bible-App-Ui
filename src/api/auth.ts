@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { MessageResult, SignInResult, User } from './types';
 
-export function register(input: { name: string; email: string; phone: string }) {
+export function register(input: { name: string; email: string; phone: string; acceptedRules: boolean }) {
   return api<MessageResult>('/auth/register', { method: 'POST', body: input });
 }
 
@@ -19,4 +19,9 @@ export function logout(pushToken?: string) {
 
 export async function getMe() {
   return (await api<{ user: User }>('/me')).user;
+}
+
+/** For members who joined before the Rules of Engagement existed. */
+export async function acceptRules() {
+  return (await api<{ user: User }>('/me/rules-acceptance', { method: 'POST' })).user;
 }

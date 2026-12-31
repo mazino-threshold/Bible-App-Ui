@@ -10,10 +10,15 @@ import { getItem, setItem } from './storage';
 const TOKEN_KEY = 'session.token';
 // The user is kept too, so the app opens straight away (and offline) before /me answers
 const USER_KEY = 'session.user';
+// Set the first time anyone signs in on this phone and kept after signing out,
+// so a fresh install opens on Register and a returning member on Sign in
+const SIGNED_IN_BEFORE_KEY = 'device.signedInBefore';
 
 interface Session {
   isLoading: boolean;
   user: User | null;
+  /** No one has ever signed in on this phone (e.g. the app was just installed), so show Register first. */
+  isFirstTime: boolean;
   /** The most recent signed-in user, still set while the app moves away from signed-in screens. */
   lastUser: User | null;
   signIn: (token: string, user: User) => Promise<void>;
@@ -56,6 +61,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
   // Kept after sign-out, so screens still on their way out can render once more without crashing
   const [lastUser, setLastUser] = useState<User | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isFirstTime, setIsFirstTime] = useState(false);
 
   const clear = useCallback(async () => {
     setAuthToken(null);
@@ -79,6 +85,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
       setAuthToken(token);
       setCacheOwner(next.id);
       await setItem(TOKEN_KEY, token);
+      setIsFirstTime(false);
+      setItem(SIGNED_IN_BEFORE_KEY, '1').catch(() => {});
       setUser(next);
     },
     [setUser],
@@ -133,8 +141,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     (async () => {
       try {
-        const [token, savedUser] = await Promise.all([getItem(TOKEN_KEY), getItem(USER_KEY)]);
+        const [token, savedUser, signedInBefore] = await Promise.all([
+          getItem(TOKEN_KEY),
+          getItem(USER_KEY),
+          getItem(SIGNED_IN_BEFORE_KEY),
+        ]);
+        // Signed in on an app version from before this was saved: remember it now
+        if (token && !signedInBefore) setItem(SIGNED_IN_BEFORE_KEY, '1').catch(() => {});
         if (!token || !savedUser) {
+          setIsFirstTime(!token && !signedInBefore);
           setCacheOwner(null);
           return;
         }
@@ -156,8 +171,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, [clear, setUser]);
 
   const value = useMemo(
-    () => ({ isLoading, user, lastUser, signIn, signOut, signOutLocally, notice, clearNotice, setUser }),
-    [isLoading, user, lastUser, signIn, signOut, signOutLocally, notice, clearNotice, setUser],
+    () => ({ isLoading, user, isFirstTime, lastUser, signIn, signOut, signOutLocally, notice, clearNotice, setUser }),
+    [isLoading, user, isFirstTime, lastUser, signIn, signOut, signOutLocally, notice, clearNotice, setUser],
   );
 
   return <SessionContext value={value}>{children}</SessionContext>;

@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/client';
 import { deleteMe } from '@/api/users';
@@ -52,41 +53,39 @@ export default function DeleteAccountScreen() {
           headerLeft: router.canGoBack() ? undefined : () => <BackToProfile />,
         }}
       />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.warning}>
-            <Ionicons name="warning-outline" size={28} color={colors.error} />
-            <Text style={styles.warningTitle}>Delete your account?</Text>
-          </View>
+      <KeyboardAwareScrollView style={styles.flex} bottomOffset={48} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.warning}>
+          <Ionicons name="warning-outline" size={28} color={colors.error} />
+          <Text style={styles.warningTitle}>Delete your account?</Text>
+        </View>
 
-          <View style={styles.list}>
-            <Text style={styles.listTitle}>If you continue:</Text>
-            {WHAT_HAPPENS.map((line) => (
-              <View key={line} style={styles.bullet}>
-                <Text style={styles.bulletDot}>•</Text>
-                <Text style={styles.bulletText}>{line}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={styles.list}>
+          <Text style={styles.listTitle}>If you continue:</Text>
+          {WHAT_HAPPENS.map((line) => (
+            <View key={line} style={styles.bullet}>
+              <Text style={styles.bulletDot}>•</Text>
+              <Text style={styles.bulletText}>{line}</Text>
+            </View>
+          ))}
+        </View>
 
-          <Text style={styles.privacy}>{DELETION_PRIVACY_NOTICE}</Text>
+        <Text style={styles.privacy}>{DELETION_PRIVACY_NOTICE}</Text>
 
-          <TextField
-            label="Why are you leaving? (optional)"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Anything you'd like us to know"
-            maxLength={500}
-            multiline
-            style={styles.reason}
-          />
+        <TextField
+          label="Why are you leaving? (optional)"
+          value={reason}
+          onChangeText={setReason}
+          placeholder="Anything you'd like us to know"
+          maxLength={500}
+          multiline
+          style={styles.reason}
+        />
 
-          <FormError message={remove.error ? errorMessage(remove.error) : null} />
+        <FormError message={remove.error ? errorMessage(remove.error) : null} />
 
-          <DeleteButton onPress={() => remove.mutate()} loading={remove.isPending || remove.isSuccess} />
-          <Button title="Keep my account" variant="secondary" onPress={cancel} disabled={remove.isPending} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <DeleteButton onPress={() => remove.mutate()} loading={remove.isPending || remove.isSuccess} />
+        <Button title="Keep my account" variant="secondary" onPress={cancel} disabled={remove.isPending} />
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ApiError, errorMessage } from '@/api/client';
 import type { DayName, SaveWeekInput, Week } from '@/api/types';
 import { Button } from '@/components/button';
@@ -71,9 +72,13 @@ function WeekForm({ week, locked }: { week: Week; locked: boolean }) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Stack.Screen options={{ title: formatWeekRange(week.weekStart, week.weekEnd) }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        bottomOffset={48}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled">
         {locked ? (
           <Text style={styles.locked}>This week has ended, so its readings can no longer be changed.</Text>
         ) : (
@@ -122,8 +127,8 @@ function WeekForm({ week, locked }: { week: Week; locked: boolean }) {
             <Button title="Save week" onPress={submit} loading={save.isPending} disabled={!changed || missing > 0} />
           </>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </>
   );
 }
 

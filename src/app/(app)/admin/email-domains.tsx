@@ -1,15 +1,6 @@
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ApiError, errorMessage } from '@/api/client';
 import type { EmailDomainCheck, EmailDomainRule } from '@/api/types';
 import { Button } from '@/components/button';
@@ -33,47 +24,47 @@ export default function EmailDomainsScreen() {
 
   return (
     <>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={rules.isRefetching}
-              onRefresh={() => {
-                rules.refetch();
-              }}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          }>
-          <Text style={styles.hint}>
-            Sign-ups from disposable email providers (like mailinator.com) are refused automatically. Block a domain to
-            refuse it too, or allow one that is on the disposable list by mistake. A rule covers the domain and its
-            subdomains.
-          </Text>
-          <Text style={styles.hint}>
-            Blocking only stops new sign-ups. Members who already use that domain can still sign in; to remove them,
-            deactivate or delete them in Members.
-          </Text>
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        bottomOffset={48}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={rules.isRefetching}
+            onRefresh={() => {
+              rules.refetch();
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }>
+        <Text style={styles.hint}>
+          Sign-ups from disposable email providers (like mailinator.com) are refused automatically. Block a domain to
+          refuse it too, or allow one that is on the disposable list by mistake. A rule covers the domain and its
+          subdomains.
+        </Text>
+        <Text style={styles.hint}>
+          Blocking only stops new sign-ups. Members who already use that domain can still sign in; to remove them,
+          deactivate or delete them in Members.
+        </Text>
 
-          <CheckBox />
-          <AddRuleForm />
+        <CheckBox />
+        <AddRuleForm />
 
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Rules</Text>
-            {rules.data.length === 0 ? (
-              <Text style={styles.empty}>No rules yet. Only the disposable list applies.</Text>
-            ) : (
-              <View style={styles.list}>
-                {rules.data.map((rule) => (
-                  <RuleRow key={rule.domain} rule={rule} onRemove={() => setRemoving(rule)} />
-                ))}
-              </View>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Rules</Text>
+          {rules.data.length === 0 ? (
+            <Text style={styles.empty}>No rules yet. Only the disposable list applies.</Text>
+          ) : (
+            <View style={styles.list}>
+              {rules.data.map((rule) => (
+                <RuleRow key={rule.domain} rule={rule} onRemove={() => setRemoving(rule)} />
+              ))}
+            </View>
+          )}
+        </View>
+      </KeyboardAwareScrollView>
 
       {removing ? <RemoveSheet rule={removing} onClose={() => setRemoving(null)} /> : null}
     </>

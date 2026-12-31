@@ -1,3 +1,5 @@
+import { APP_VERSION, markUpdateRequired } from '@/app-version';
+
 const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
 
 /** An error to show the user. status is 0 when the server couldn't be reached. */
@@ -39,7 +41,8 @@ interface RequestOptions {
 }
 
 export async function api<T>(path: string, { method = 'GET', body, timeoutMs }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  // The version lets the server tell installs that are too old to update (see the Update required screen)
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-App-Version': APP_VERSION };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const sentToken = authToken;
   if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
@@ -72,6 +75,8 @@ export async function api<T>(path: string, { method = 'GET', body, timeoutMs }: 
     // Only sign out if this token was rejected, not one replaced while the request was in flight
     if (res.status === 401 && sentToken && sentToken === authToken) onUnauthorized?.();
     if (res.status === 403 && sentToken && sentToken === authToken) onForbidden?.();
+    // This version is too old: the app shows the Update required screen over everything
+    if (res.status === 426 && data?.code === 'app_update_required') markUpdateRequired();
 
     const fields: Record<string, string> = {};
     for (const d of data?.details ?? []) {

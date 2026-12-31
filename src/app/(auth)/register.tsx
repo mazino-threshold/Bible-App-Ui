@@ -6,6 +6,7 @@ import { ApiError, errorMessage } from '@/api/client';
 import { AuthScreen } from '@/components/auth-screen';
 import { Button } from '@/components/button';
 import { FormError } from '@/components/form-error';
+import { RulesAgreement } from '@/components/rules-agreement';
 import { TextField } from '@/components/text-field';
 
 export default function RegisterScreen() {
@@ -18,6 +19,8 @@ export default function RegisterScreen() {
   const [sending, setSending] = useState(false);
   const emailRef = useRef<TextInputInstance>(null);
   const phoneRef = useRef<TextInputInstance>(null);
+  const [acceptedRules, setAcceptedRules] = useState(false);
+  const canSubmit = acceptedRules && !!name.trim() && !!email.trim() && !!phone.trim() && !sending;
 
   async function submit() {
     setFieldErrors({});
@@ -26,7 +29,7 @@ export default function RegisterScreen() {
     setSending(true);
     try {
       const address = email.trim().toLowerCase();
-      await register({ name: name.trim(), email: address, phone: phone.trim() });
+      await register({ name: name.trim(), email: address, phone: phone.trim(), acceptedRules });
       router.push({ pathname: '/verify', params: { email: address } });
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
@@ -84,8 +87,11 @@ export default function RegisterScreen() {
         autoComplete="tel"
         textContentType="telephoneNumber"
         returnKeyType="done"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => {
+          if (canSubmit) submit();
+        }}
       />
+      <RulesAgreement accepted={acceptedRules} onChange={setAcceptedRules} />
       <FormError message={error} />
       {alreadyRegistered ? (
         <Button title="Go to sign in" variant="secondary" onPress={() => router.dismissTo('/sign-in')} />
@@ -94,7 +100,7 @@ export default function RegisterScreen() {
         title="Create account"
         onPress={submit}
         loading={sending}
-        disabled={!name.trim() || !email.trim() || !phone.trim()}
+        disabled={!canSubmit}
       />
       <Button title="Already have an account? Sign in" variant="link" onPress={() => router.dismissTo('/sign-in')} />
     </AuthScreen>

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { errorMessage } from '@/api/client';
 import type { AdminUser, UserStatusFilter } from '@/api/types';
 import { useUser } from '@/auth/session';
@@ -220,7 +221,7 @@ function ConfirmSheet({ user, onClose }: { user: AdminUser; onClose: () => void 
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cancel" />
         <View style={styles.sheet} accessibilityViewIsModal>
           <Text style={styles.sheetTitle}>
@@ -299,7 +300,7 @@ function DeleteSheet({
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cancel" />
         <View style={styles.sheet} accessibilityViewIsModal>
           <Text style={styles.sheetTitle}>Delete {user.name}&apos;s account?</Text>
