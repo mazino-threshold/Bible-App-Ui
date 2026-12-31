@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fonts, spacing } from '@/constants/theme';
 
@@ -13,25 +14,31 @@ interface Props {
 export function AuthScreen({ title, subtitle, children }: PropsWithChildren<Props>) {
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.brand}>
-            <Image source={require('@/assets/images/emblem.png')} style={styles.emblem} contentFit="contain" />
-            <Text style={styles.club}>BRETHREN</Text>
-            <Text style={styles.clubSub}>Bible Reading Club</Text>
-          </View>
+      {/* Scrolls the focused field (and a little below it) above the keyboard, on iOS and Android */}
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={KEYBOARD_GAP}>
+        <View style={styles.brand}>
+          <Image source={require('@/assets/images/emblem.png')} style={styles.emblem} contentFit="contain" />
+          <Text style={styles.club}>BRETHREN</Text>
+          <Text style={styles.clubSub}>Bible Reading Club</Text>
+        </View>
 
-          <View style={styles.heading}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          </View>
+        <View style={styles.heading}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        </View>
 
-          <View style={styles.form}>{children}</View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <View style={styles.form}>{children}</View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
+
+/** Space kept between the focused field and the top of the keyboard, so its label and error stay visible */
+const KEYBOARD_GAP = 48;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },

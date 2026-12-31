@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { MessageResult, SignInResult, User } from './types';
 
-export function register(input: { name: string; email: string; phone: string }) {
+export function register(input: { name: string; email: string; phone: string; acceptedRules: boolean }) {
   return api<MessageResult>('/auth/register', { method: 'POST', body: input });
 }
 

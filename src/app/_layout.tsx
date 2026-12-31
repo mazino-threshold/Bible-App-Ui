@@ -3,6 +3,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { persistOptions } from '@/api/persist';
 import { queryClient } from '@/api/query-client';
 import { SessionProvider, useSession } from '@/auth/session';
@@ -17,16 +18,20 @@ export default function RootLayout() {
     // Saved query data is restored from the phone first, so screens open straight away (and offline)
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <SessionProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-        <ToastHost />
+        {/* Tracks the keyboard on both platforms. Android draws edge-to-edge, so the system no longer
+            shrinks the screen for it, and forms would sit behind the keyboard without this */}
+        <KeyboardProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+          <ToastHost />
+        </KeyboardProvider>
       </SessionProvider>
     </PersistQueryClientProvider>
   );
 }
 
 function RootNavigator() {
-  const { isLoading, user } = useSession();
+  const { isLoading, user, isFirstTime } = useSession();
   const isRestoring = useIsRestoring();
 
   useEffect(() => {
@@ -37,7 +42,8 @@ function RootNavigator() {
   // Returning null here leaves the router nothing to resolve the opening URL against.
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!!user} redirectTo="/sign-in">
+      {/* Signed out: a phone no one has signed in on before opens on Register, otherwise Sign in */}
+      <Stack.Protected guard={!!user} redirectTo={isFirstTime ? '/register' : '/sign-in'}>
         <Stack.Screen name="(app)" />
         {/* Today's Bible text, opened from the Readings tab. Full screen over the tabs, with a back button */}
         <Stack.Screen name="read" />
