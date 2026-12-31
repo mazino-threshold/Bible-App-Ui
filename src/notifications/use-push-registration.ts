@@ -55,6 +55,10 @@ export function usePushRegistration(user: User) {
       // Sent to admins when a member deletes their own account
       client.invalidateQueries({ queryKey: ['admin'] });
       router.navigate('/admin/deleted');
+    } else if (type === 'new_member' && isAdmin) {
+      // Sent to admins when someone signs up
+      client.invalidateQueries({ queryKey: ['admin'] });
+      router.navigate('/admin/users');
     }
   }, [response, client, isAdmin]);
 }

@@ -11,6 +11,11 @@ export interface User {
   /** Reading reminders at 6 AM and 9 PM (Nigeria time), Monday to Saturday, until the day is ticked off. */
   remindersEnabled: boolean;
   createdAt: string;
+  /**
+   * When they accepted the BBRC Rules of Engagement. null for members who joined before the rules: the app asks them
+   * to accept before carrying on. Missing (undefined) on a user saved by an older app version until /me answers.
+   */
+  rulesAcceptedAt?: string | null;
 }
 
 /** A user as shown on the admin's member list. */

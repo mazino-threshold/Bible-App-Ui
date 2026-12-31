@@ -20,3 +20,8 @@ export function logout(pushToken?: string) {
 export async function getMe() {
   return (await api<{ user: User }>('/me')).user;
 }
+
+/** For members who joined before the Rules of Engagement existed. */
+export async function acceptRules() {
+  return (await api<{ user: User }>('/me/rules-acceptance', { method: 'POST' })).user;
+}
